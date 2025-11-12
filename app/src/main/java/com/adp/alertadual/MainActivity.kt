@@ -3,7 +3,6 @@ package com.adp.alertadual
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -67,7 +66,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         // Configurar el botón principal
         binding.buttonActivate.setOnClickListener {
             if (isActivated) {
-                deactivateService()
+                desactivateService()
             } else {
                 activateService()
             }
@@ -138,7 +137,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     /**
      * Se llama al pulsar "Desactivar". Detiene el sensor y resetea la UI.
      */
-    private fun deactivateService() {
+    private fun desactivateService() {
         // Detener el listener del sensor para ahorrar batería
         sensorManager.unregisterListener(this)
 
