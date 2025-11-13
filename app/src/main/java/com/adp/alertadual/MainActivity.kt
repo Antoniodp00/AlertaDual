@@ -9,7 +9,6 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Bundle
-import android.telephony.SmsManager
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,16 +22,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     // ViewBinding
     private lateinit var binding: ActivityMainBinding
 
-    // Gestión del Sensor (RA2.d)
+    // Gestión del Sensor
     private lateinit var sensorManager: SensorManager
     private var accelerometer: Sensor? = null
 
-    //  Lógica de Detección (La "Utilidad")
-    // Umbrales de fuerza G (m/s^2). Un teléfono quieto está en ~9.8
-    // Un "impacto" es una fuerza G muy alta.
-    private val IMPACT_THRESHOLD = 25.0f // (ej. > 2.5 G)
-    // Una "agitación" es una fuerza media-alta repetida.
-    private val SHAKE_THRESHOLD = 15.0f // (ej. > 1.5 G)
+    // Umbral de impacto para detectar una caída (fuerza G en m/s^2)
+    private val IMPACT_THRESHOLD = 25.0f // ~2.5G
 
     // Cooldown para evitar múltiples alertas seguidas
     private val COOLDOWN_MS = 5000L // 5 segundos
@@ -41,7 +36,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     // Estado de la App
     private var isActivated = false
     private var callNumber: String? = null
-    private var smsNumber: String? = null
 
 
     // 1. INICIALIZACIÓN Y GESTIÓN DE PERMISOS
@@ -52,12 +46,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Inicializar el SensorManager (RA2.d)
+        // Inicializar el SensorManager
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
         if (accelerometer == null) {
-            // El dispositivo no tiene acelerómetro, informamos al usuario
+            // El dispositivo no tiene acelerómetro
             binding.textStatus.text = "Error: Acelerómetro no disponible"
             binding.buttonActivate.isEnabled = false
             Toast.makeText(this, "No se encontró acelerómetro", Toast.LENGTH_SHORT).show()
@@ -73,51 +67,41 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
-    // Launcher para pedir permisos (CALL_PHONE y SEND_SMS)
-    private val permissionsLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
-
-            // Comprobamos si TODOS los permisos fueron concedidos
-            val allGranted = permissions.entries.all { it.value }
-
-            if (allGranted) {
-                // Si tenemos permisos, procedemos a registrar el sensor y activar
-                Log.d("AlertaDual", "Todos los permisos concedidos.")
+    // Launcher para pedir el permiso de llamada
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) {
+                // Si tenemos permiso, procedemos a registrar el sensor y activar
+                Log.d("AlertaDual", "Permiso de llamada concedido.")
                 registerSensorAndActivate()
             } else {
-                // Si no, informamos al usuario. No podemos activar.
-                Log.w("AlertaDual", "Uno o más permisos fueron denegados.")
-                Toast.makeText(this, "Se requieren ambos permisos para activar", Toast.LENGTH_LONG).show()
+                // Si no, informamos al usuario.
+                Log.w("AlertaDual", "Permiso de llamada denegado.")
+                Toast.makeText(this, "Se requiere el permiso de llamada para activar", Toast.LENGTH_LONG).show()
             }
         }
 
 
     // 2. LÓGICA DE ACTIVACIÓN / DESACTIVACIÓN
     /**
-     * Se llama al pulsar "Activar". Valida los números y pide permisos.
+     * Se llama al pulsar "Activar". Valida el número y pide permiso.
      */
     private fun activateService() {
-        // 1. Leer los números de la interfaz
+        // 1. Leer el número de la interfaz
         callNumber = binding.editTextCallNumber.text.toString()
-        smsNumber = binding.editTextSmsNumber.text.toString()
 
-        // 2. Validar que no estén vacíos
-        if (callNumber.isNullOrBlank() || smsNumber.isNullOrBlank()) {
-            Toast.makeText(this, "Por favor, introduce ambos números", Toast.LENGTH_SHORT).show()
+        // 2. Validar que no esté vacío
+        if (callNumber.isNullOrBlank()) {
+            Toast.makeText(this, "Por favor, introduce un número de teléfono", Toast.LENGTH_SHORT).show()
             return
         }
 
-        // 3. Pedir permisos. El resto de la lógica sigue en el callback del 'permissionsLauncher'
-        val permissionsToRequest = arrayOf(
-            Manifest.permission.CALL_PHONE,
-            Manifest.permission.SEND_SMS
-        )
-        permissionsLauncher.launch(permissionsToRequest)
+        // 3. Pedir permiso de llamada. La lógica sigue en el callback del 'permissionLauncher'
+        permissionLauncher.launch(Manifest.permission.CALL_PHONE)
     }
 
     /**
-     * Se llama SOLO DESPUÉS de que los permisos sean concedidos.
-     * Registra el sensor y actualiza la UI.
+     * Se llama SOLO DESPUÉS de que el permiso sea concedido.
      */
     private fun registerSensorAndActivate() {
         // Registrar el listener del sensor
@@ -129,13 +113,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         binding.textStatus.setTextColor(ContextCompat.getColor(this, android.R.color.holo_green_dark))
         binding.buttonActivate.text = "Desactivar Alertas"
 
-        // Bloquear los campos de texto
+        // Bloquear el campo de texto
         binding.editTextCallNumber.isEnabled = false
-        binding.editTextSmsNumber.isEnabled = false
     }
 
     /**
-     * Se llama al pulsar "Desactivar". Detiene el sensor y resetea la UI.
+     * Se llama al pulsar "Desactivar".
      */
     private fun desactivateService() {
         // Detener el listener del sensor para ahorrar batería
@@ -147,16 +130,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         binding.textStatus.setTextColor(ContextCompat.getColor(this, android.R.color.black))
         binding.buttonActivate.text = "Activar Alertas"
 
-        // Desbloquear los campos de texto
+        // Desbloquear el campo de texto
         binding.editTextCallNumber.isEnabled = true
-        binding.editTextSmsNumber.isEnabled = true
 
         Log.d("AlertaDual", "Servicio desactivado.")
     }
 
 
-    // 3. LÓGICA DEL SENSOR (UTILIDAD - RA2.d)
-
+    // 3. LÓGICA DEL SENSOR
     override fun onSensorChanged(event: SensorEvent?) {
         // Solo procesamos si el servicio está activo
         if (!isActivated || event?.sensor?.type != Sensor.TYPE_ACCELEROMETER) {
@@ -174,20 +155,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val y = event.values[1]
         val z = event.values[2]
 
-        // Calcular la magnitud de la fuerza G (sin la gravedad)
-        // O, más simple, la magnitud total (incluyendo gravedad)
+        // Calcular la magnitud de la fuerza G
         val acceleration = sqrt(x * x + y * y + z * z)
 
-        // 1. Detección de IMPACTO (fuerza G muy alta)
+        // Detección de IMPACTO (caída)
         if (acceleration > IMPACT_THRESHOLD) {
             Log.i("AlertaDual", "¡IMPACTO DETECTADO! Fuerza: $acceleration")
             lastEventTime = currentTime // Reiniciar cooldown
-            triggerCallAlert()//Disparar conexión LLAMADA
-            // 2. Detección de AGITACIÓN (fuerza G media-alta)
-        } else if (acceleration > SHAKE_THRESHOLD) {
-            Log.i("AlertaDual", "¡AGITACIÓN DETECTADA! Fuerza: $acceleration")
-            lastEventTime = currentTime // Reiniciar cooldown
-            triggerSmsAlert() // <-- Disparar conexión SMS
+            triggerCallAlert() // Disparar llamada
         }
     }
 
@@ -196,15 +171,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     }
 
 
-    // 4. LÓGICA DE CONEXIÓN (RA2.c)
+    // 4. LÓGICA DE LLAMADA
     /**
      * Inicia la LLAMADA de emergencia.
-     * Esta es una de las funcionalidades de conexión (RA2.c).
      */
     private fun triggerCallAlert() {
         if (callNumber.isNullOrBlank()) return
 
-        Toast.makeText(this, "Agitación detectada... Iniciando llamada.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "Impacto detectado... Iniciando llamada.", Toast.LENGTH_LONG).show()
 
         try {
             val callIntent = Intent(Intent.ACTION_CALL)
@@ -216,29 +190,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         } catch (ex: SecurityException) {
             Log.e("AlertaDual", "Error de seguridad al llamar.", ex)
             Toast.makeText(this, "Error de permiso al llamar.", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    /**
-     * Envía el SMS de emergencia.
-     * Esta es la segunda funcionalidad de conexión (RA2.c).
-     */
-    private fun triggerSmsAlert() {
-        if (smsNumber.isNullOrBlank()) return
-
-        Toast.makeText(this, "Impacto detectado... Enviando SMS.", Toast.LENGTH_LONG).show()
-
-        try {
-            // Usamos SmsManager para enviar el SMS directamente
-            val smsManager = SmsManager.getDefault()
-            val mensaje = "¡ALERTA DE EMERGENCIA! Se detectó un impacto o caída. Esta es una alerta automática."
-
-            // Esta línea requiere el permiso SEND_SMS, que ya hemos verificado.
-            smsManager.sendTextMessage(smsNumber, null, mensaje, null, null)
-
-        } catch (ex: SecurityException) {
-            Log.e("AlertaDual", "Error de seguridad al enviar SMS.", ex)
-            Toast.makeText(this, "Error de permiso al enviar SMS.", Toast.LENGTH_SHORT).show()
         }
     }
 
