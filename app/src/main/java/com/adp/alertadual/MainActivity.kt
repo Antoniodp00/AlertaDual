@@ -57,6 +57,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             Toast.makeText(this, "No se encontró acelerómetro", Toast.LENGTH_SHORT).show()
         }
 
+        // Estado inicial del texto de status
+        updateStatusUI(false)
+
         // Configurar el botón principal
         binding.buttonActivate.setOnClickListener {
             if (isActivated) {
@@ -109,8 +112,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         // Actualizar estado y UI
         isActivated = true
-        binding.textStatus.text = "Servicio Activado"
-        binding.textStatus.setTextColor(ContextCompat.getColor(this, android.R.color.holo_green_dark))
+        updateStatusUI(true)
         binding.buttonActivate.text = "Desactivar Alertas"
 
         // Bloquear el campo de texto
@@ -126,14 +128,23 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         // Actualizar estado y UI
         isActivated = false
-        binding.textStatus.text = "Servicio Desactivado"
-        binding.textStatus.setTextColor(ContextCompat.getColor(this, android.R.color.black))
+        updateStatusUI(false)
         binding.buttonActivate.text = "Activar Alertas"
 
         // Desbloquear el campo de texto
         binding.editTextCallNumber.isEnabled = true
 
         Log.d("AlertaDual", "Servicio desactivado.")
+    }
+
+    private fun updateStatusUI(isActive: Boolean) {
+        if (isActive) {
+            binding.textStatus.text = "Servicio Activado"
+            binding.textStatus.setTextColor(ContextCompat.getColor(this, R.color.status_activated_color))
+        } else {
+            binding.textStatus.text = "Servicio Desactivado"
+            binding.textStatus.setTextColor(ContextCompat.getColor(this, R.color.status_deactivated_color))
+        }
     }
 
 

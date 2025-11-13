@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Paleta de Colores Personalizada -->
+    <color name="primary_color">#00796B</color> <!-- Un verde azulado oscuro -->
+    <color name="primary_dark_color">#004D40</color> <!-- Un verde más oscuro para la barra de estado -->
+    <color name="accent_color">#4DB6AC</color> <!-- Un verde azulado más claro para acentos -->
+
+    <color name="gradient_start_color">#E0F2F1</color> <!-- Un verde muy pálido -->
+    <color name="gradient_end_color">#B2DFDB</color> <!-- Un verde pálido -->
+
+    <color name="card_background_color">#FFFFFF</color>
+    <color name="text_color_primary">#212121</color>
+    <color name="text_color_secondary">#757575</color>
+
+    <color name="status_activated_color">#388E3C</color> <!-- Verde para activado -->
+    <color name="status_deactivated_color">#D32F2F</color> <!-- Rojo para desactivado -->
 </resources>
